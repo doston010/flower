@@ -63,9 +63,9 @@ export default function App() {
   }, [timeline]);
 
   const visibleSentences = useMemo(() => {
-    const budCount = Math.round(2286 * phaseProgress.bud);
-    const stemCount = Math.round(3400 * phaseProgress.stem);
-    const bloomCount = Math.round(16500 * phaseProgress.bloom);
+    const budCount = Math.round(1986 * phaseProgress.bud);
+    const stemCount = Math.round(3200 * phaseProgress.stem);
+    const bloomCount = Math.round(17000 * phaseProgress.bloom);
     return Math.min(TOTAL_SENTENCES, budCount + stemCount + bloomCount);
   }, [phaseProgress]);
 
@@ -323,6 +323,10 @@ export default function App() {
           </div>
 
           <div className="bottom-right">
+            <span className="powered-by">
+              powered by <strong>Botirov D.</strong>
+            </span>
+            <span className="footer-sep">•</span>
             <span className="timer-readout">{formattedClock}</span>
           </div>
         </div>

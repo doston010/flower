@@ -466,6 +466,28 @@ body,
 .dot-bloom { background: #e87da2; }
 .dot-quote { background: #f2dce4; }
 
+.bottom-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.powered-by {
+  color: rgba(243, 166, 192, 0.65);
+  font-size: 10.5px;
+  letter-spacing: 0.03em;
+}
+
+.powered-by strong {
+  color: #f7d6e2;
+  font-weight: 500;
+}
+
+.footer-sep {
+  color: rgba(255, 255, 255, 0.22);
+  font-size: 10px;
+}
+
 .timer-readout {
   color: rgba(255, 255, 255, 0.38);
   font-size: 11px;

@@ -59,8 +59,8 @@ function evalPetalLocal(u, v, cfg) {
   const lengthSpan = height * vCurve * tipNotch;
 
   const cup = cupDepth * (1.0 - u * u) * Math.sin(v * Math.PI * 0.88);
-  const tipV = Math.max(0, v - 0.56) / 0.44;
-  const edgeCurl = curlOut * Math.pow(tipV, 1.9) * (0.55 + 0.45 * (1.0 - u * u * 0.35));
+  const tipV = Math.max(0, v - 0.44) / 0.56;
+  const edgeCurl = curlOut * Math.pow(tipV, 1.75) * (0.58 + 0.42 * (1.0 - u * u * 0.35));
   const ruffle =
     waveAmp *
     Math.pow(v, 1.25) *
@@ -70,8 +70,8 @@ function evalPetalLocal(u, v, cfg) {
   const sinF = Math.sin(flareAngle);
   const cosF = Math.cos(flareAngle);
 
-  const radial = lengthSpan * sinF + edgeCurl * 0.68 - cup * 0.32 + ruffle * 0.38;
-  const vertical = lengthSpan * cosF - edgeCurl * 0.78 + cup * 0.14 + ruffle * 0.48;
+  const radial = lengthSpan * sinF + edgeCurl * 0.44 - cup * 0.30 + ruffle * 0.36;
+  const vertical = lengthSpan * cosF - edgeCurl * 0.94 + cup * 0.14 + ruffle * 0.46;
 
   const wrapBack = -u * u * width * 0.34 * Math.sin(v * Math.PI * 0.84);
 
@@ -181,19 +181,20 @@ export function generateFlowerCoordinates(languages, uvMeta) {
       Math.cos(yaw) * cfg.baseRadius
     );
 
-    const rows = Math.max(12, Math.min(30, Math.round(cfg.height / (cfg.wordSize * 0.8))));
+    const rows = Math.max(12, Math.min(28, Math.round(cfg.height / (cfg.wordSize * 0.92))));
     let placed = 0;
 
     for (let rIdx = 0; rIdx < rows && placed < count; rIdx++) {
       const remainingRows = rows - rIdx;
       const remainingWords = count - placed;
       const rowT = (rIdx + 0.45) / rows;
-      const weight = 0.52 + 0.92 * Math.pow(rowT, 0.68);
+      // Lighter density near narrow base (rowT near 0), smoothly fuller across wide upper bowl
+      const weight = 0.35 + 0.95 * Math.pow(rowT, 0.85);
       const avgPerRow = remainingWords / remainingRows;
       const cols =
         rIdx === rows - 1
-          ? remainingWords
-          : Math.max(3, Math.min(remainingWords, Math.round(avgPerRow * weight * 0.88)));
+          ? Math.min(remainingWords, Math.max(4, Math.round(avgPerRow * 1.15)))
+          : Math.max(2, Math.min(remainingWords, Math.round(avgPerRow * weight * 1.08)));
 
       const stagger = (rIdx % 2) * (0.65 / Math.max(2, cols));
 
@@ -224,23 +225,25 @@ export function generateFlowerCoordinates(languages, uvMeta) {
         const p = ev.pos.clone().applyQuaternion(rotY).add(baseOffset);
         tmpQuat.premultiply(rotY);
 
-        const rimGlow =
-          Math.pow(THREE.MathUtils.clamp((v - 0.66) / 0.34, 0, 1), 1.3) * 0.8 +
-          Math.pow(THREE.MathUtils.clamp((Math.abs(u) - 0.72) / 0.24, 0, 1), 1.4) * 0.42;
+        // Subtle luminous rim along upper and side margins so individual petals read softly
+        const topRim = Math.pow(THREE.MathUtils.clamp((v - 0.74) / 0.26, 0, 1), 1.35) * 0.68;
+        const sideRim = Math.pow(THREE.MathUtils.clamp((Math.abs(u) - 0.74) / 0.26, 0, 1), 1.55) * 0.44;
+        const rimGlow = Math.min(0.85, topRim + sideRim * 0.65);
 
-        const baseColor = new THREE.Color().copy(palette.inner).lerp(palette.mid, Math.pow(v, 0.68));
-        baseColor.lerp(palette.rim, THREE.MathUtils.clamp(rimGlow, 0, 1));
+        const baseColor = new THREE.Color().copy(palette.inner).lerp(palette.mid, Math.pow(v, 0.70));
+        baseColor.lerp(palette.rim, rimGlow);
 
-        const creviceShade = 0.72 + 0.3 * Math.pow(v, 0.52);
-        baseColor.multiplyScalar(creviceShade * (0.94 + rand() * 0.14));
+        // Deeper fold shadow near inner overlap base -> brighter arched petal face
+        const creviceShade = 0.56 + 0.48 * Math.pow(v, 0.60);
+        baseColor.multiplyScalar(creviceShade * (0.94 + rand() * 0.12));
 
         const langId = langOrder[cursor];
         const wordAspect = uvMeta[langId].aspect;
         const maxFitH = (ev.halfW * 0.56) / Math.max(1.5, wordAspect * 0.48);
         const edgeShrink = 1.0 - 0.24 * Math.pow(Math.abs(u), 2.2);
         const worldH = Math.min(
-          cfg.wordSize * edgeShrink * (0.9 + 0.2 * v + (rand() - 0.5) * 0.1),
-          Math.max(0.028, maxFitH)
+          cfg.wordSize * edgeShrink * (0.86 + 0.2 * v + (rand() - 0.5) * 0.08),
+          Math.max(0.024, maxFitH)
         );
         const delay = THREE.MathUtils.clamp(delayBase + v * delaySpan + rand() * 0.05, 0, 1);
 
@@ -250,25 +253,25 @@ export function generateFlowerCoordinates(languages, uvMeta) {
     }
   }
 
-  // 10 inner upright spiral bud petals (210 words each = 2,100)
+  // 10 inner upright spiral bud petals — fuller puffed center dome, lightly thinned word overlap
   for (let i = 0; i < 10; i++) {
     const frac = i / 9;
     const cfg = {
       yaw: i * goldenAngle + 0.25,
       baseRadius: 0.1 + frac * 0.24,
-      baseY: 0.28 - frac * 0.04,
-      width: 0.42 + frac * 0.34,
-      height: 0.96 + frac * 0.42,
-      cupDepth: 0.24 + frac * 0.08,
-      flareAngle: 0.14 + frac * 0.28,
-      curlOut: 0.06 + frac * 0.1,
+      baseY: 0.30 - frac * 0.04,
+      width: 0.48 + frac * 0.36,
+      height: 1.14 + frac * 0.46,
+      cupDepth: 0.34 + frac * 0.10,
+      flareAngle: 0.14 + frac * 0.34,
+      curlOut: 0.12 + frac * 0.24,
       waveAmp: 0.03 + frac * 0.025,
       waveFreq: 4.2,
       phaseOffset: i * 1.1,
       asymmetry: (rand() - 0.5) * 0.55,
-      wordSize: 0.056 + frac * 0.008,
+      wordSize: 0.046 + frac * 0.006,
     };
-    populatePetal(cfg, 210, PHASE_BUD, 0.15 + frac * 0.55, 0.28, {
+    populatePetal(cfg, 180, PHASE_BUD, 0.15 + frac * 0.55, 0.28, {
       inner: new THREE.Color('#7c1e3e'),
       mid: new THREE.Color('#d46088'),
       rim: new THREE.Color('#f7bfd3'),
@@ -276,9 +279,9 @@ export function generateFlowerCoordinates(languages, uvMeta) {
   }
 
   // ---------------------------------------------------------------------------
-  // 2. STEM PHASE (3,400 words): Stalk (1,400) + Calyx/Sepals (480) + 3 Leaves (1,520)
+  // 2. STEM PHASE: Stalk (1,200) + Calyx/Sepals (480) + 3 Leaves (1,520)
   // ---------------------------------------------------------------------------
-  const stemCount = 1400;
+  const stemCount = 1200;
   for (let i = 0; i < stemCount; i++) {
     const t = i / (stemCount - 1);
     const c = stemCenterAt(t);
@@ -305,7 +308,7 @@ export function generateFlowerCoordinates(languages, uvMeta) {
     const litSide = Math.max(0, radialVec.x * 0.5 + radialVec.z * 0.6 + 0.38);
     tmpColor.setHSL(0.39 + (rand() - 0.5) * 0.03, 0.62, 0.2 + litSide * 0.24 + (1.0 - t) * 0.07);
 
-    pushInstance(pos, tmpQuat, tmpColor, 0.042 + rand() * 0.008, PHASE_STEM, t * 0.55, litSide * 0.55);
+    pushInstance(pos, tmpQuat, tmpColor, 0.035 + rand() * 0.007, PHASE_STEM, t * 0.55, litSide * 0.55);
   }
 
   for (let s = 0; s < 6; s++) {
@@ -382,7 +385,7 @@ export function generateFlowerCoordinates(languages, uvMeta) {
         const langId = langOrder[cursor];
         const wordAspect = uvMeta[langId].aspect;
         const maxFitH = (ev.halfW * 0.58) / Math.max(1.5, wordAspect * 0.5);
-        const worldH = Math.min(opts.wordSize * (0.9 + rand() * 0.16), Math.max(0.026, maxFitH));
+        const worldH = Math.min(opts.wordSize * (0.86 + rand() * 0.14), Math.max(0.024, maxFitH));
 
         pushInstance(
           p,
@@ -402,16 +405,16 @@ export function generateFlowerCoordinates(languages, uvMeta) {
     {
       stemT: 0.24,
       yaw: Math.PI * 0.48,
-      pitch: -0.22,
+      pitch: 0.22,
       roll: 0.12,
-      width: 0.33,
-      length: 1.36,
+      width: 0.35,
+      length: 1.46,
       foldDepth: 0.12,
       cupDepth: 0.04,
-      arch: 0.22,
-      droop: 0.12,
+      arch: 0.24,
+      droop: 0.82,
       shape: 'slender',
-      wordSize: 0.052,
+      wordSize: 0.043,
     },
     480,
     0.35
@@ -421,16 +424,16 @@ export function generateFlowerCoordinates(languages, uvMeta) {
     {
       stemT: 0.45,
       yaw: -Math.PI * 0.16,
-      pitch: 0.34,
+      pitch: 0.48,
       roll: -0.14,
-      width: 0.6,
-      length: 1.1,
+      width: 0.66,
+      length: 1.18,
       foldDepth: -0.09,
-      cupDepth: 0.24,
-      arch: 0.18,
-      droop: 0.3,
+      cupDepth: 0.32,
+      arch: 0.14,
+      droop: 0.78,
       shape: 'cupped',
-      wordSize: 0.056,
+      wordSize: 0.046,
     },
     560,
     0.48
@@ -440,31 +443,31 @@ export function generateFlowerCoordinates(languages, uvMeta) {
     {
       stemT: 0.71,
       yaw: -Math.PI * 0.62,
-      pitch: 0.4,
+      pitch: 0.54,
       roll: 0.24,
-      width: 0.54,
-      length: 1.22,
+      width: 0.56,
+      length: 1.30,
       foldDepth: 0.22,
       cupDepth: 0.02,
-      arch: 0.1,
-      droop: 0.38,
+      arch: 0.08,
+      droop: 0.80,
       shape: 'folded',
-      wordSize: 0.054,
+      wordSize: 0.044,
     },
     480,
     0.6
   );
 
   // ---------------------------------------------------------------------------
-  // 3. BLOOM PHASE (16,500 words across 38 spiral rose petals in 5 whorls)
-  //    Lush open concentric crown (matching the bloom view) + softly curved outer skirt
+  // 3. BLOOM PHASE: 38 sculpted rose petals — puffed center dome, subtle individual petal rims,
+  //    and graceful downward-draping outer petals
   // ---------------------------------------------------------------------------
   const whorls = [
-    { count: 7, wordsPerPetal: 330, rBase: 0.28, yBase: 0.24, w: 0.80, h: 1.48, cup: 0.34, flare: 0.42, curl: 0.22, wave: 0.044, size: 0.064, delay0: 0.00 },
-    { count: 8, wordsPerPetal: 410, rBase: 0.38, yBase: 0.19, w: 1.06, h: 1.70, cup: 0.36, flare: 0.62, curl: 0.30, wave: 0.056, size: 0.068, delay0: 0.16 },
-    { count: 8, wordsPerPetal: 465, rBase: 0.46, yBase: 0.13, w: 1.24, h: 1.86, cup: 0.35, flare: 0.82, curl: 0.38, wave: 0.068, size: 0.072, delay0: 0.34 },
-    { count: 8, wordsPerPetal: 510, rBase: 0.52, yBase: 0.06, w: 1.38, h: 1.96, cup: 0.30, flare: 0.98, curl: 0.48, wave: 0.078, size: 0.075, delay0: 0.52 },
-    { count: 7, wordsPerPetal: 445, rBase: 0.56, yBase: 0.00, w: 1.48, h: 2.00, cup: 0.24, flare: 1.12, curl: 0.58, wave: 0.084, size: 0.078, delay0: 0.68 },
+    { count: 7, wordsPerPetal: 360, rBase: 0.25, yBase: 0.26, w: 0.84, h: 1.66, cup: 0.42, flare: 0.44, curl: 0.42, wave: 0.044, size: 0.052, delay0: 0.00 },
+    { count: 8, wordsPerPetal: 430, rBase: 0.35, yBase: 0.21, w: 1.06, h: 1.86, cup: 0.44, flare: 0.66, curl: 0.60, wave: 0.056, size: 0.055, delay0: 0.16 },
+    { count: 8, wordsPerPetal: 480, rBase: 0.44, yBase: 0.14, w: 1.24, h: 1.98, cup: 0.38, flare: 0.86, curl: 0.78, wave: 0.068, size: 0.058, delay0: 0.34 },
+    { count: 8, wordsPerPetal: 515, rBase: 0.50, yBase: 0.06, w: 1.38, h: 2.04, cup: 0.30, flare: 1.02, curl: 0.88, wave: 0.078, size: 0.061, delay0: 0.52 },
+    { count: 7, wordsPerPetal: 465, rBase: 0.54, yBase: 0.00, w: 1.48, h: 2.10, cup: 0.22, flare: 1.20, curl: 1.04, wave: 0.084, size: 0.063, delay0: 0.68 },
   ];
 
   let petalIndex = 0;
@@ -478,16 +481,22 @@ export function generateFlowerCoordinates(languages, uvMeta) {
 
     for (let pIdx = 0; pIdx < wh.count; pIdx++) {
       const frac = pIdx / wh.count;
-      const yaw = (pIdx / wh.count) * Math.PI * 2 + wIdx * 0.44 + (rand() - 0.5) * 0.16;
+      // Subtle organic phyllotaxis stagger + gentle per-petal height/flare offset for visible separation
+      const yaw =
+        (pIdx / wh.count) * Math.PI * 2 +
+        wIdx * 0.48 +
+        (pIdx % 2 === 0 ? 0.08 : -0.06) +
+        (rand() - 0.5) * 0.16;
+      const layerAlt = pIdx % 2 === 0 ? 1 : -1;
 
       const cfg = {
         yaw,
         baseRadius: wh.rBase + (rand() - 0.5) * 0.04,
-        baseY: wh.yBase + (rand() - 0.5) * 0.03,
-        width: wh.w * (0.93 + rand() * 0.14),
-        height: wh.h * (0.95 + rand() * 0.12),
+        baseY: wh.yBase + layerAlt * 0.025 + (rand() - 0.5) * 0.025,
+        width: wh.w * (0.91 + rand() * 0.16),
+        height: wh.h * (0.92 + rand() * 0.15),
         cupDepth: wh.cup * (0.88 + rand() * 0.24),
-        flareAngle: wh.flare + (rand() - 0.5) * 0.12,
+        flareAngle: wh.flare + layerAlt * 0.065 + (rand() - 0.5) * 0.10,
         curlOut: wh.curl * (0.88 + rand() * 0.24),
         waveAmp: wh.wave * (0.82 + rand() * 0.36),
         waveFreq: 3.4 + (petalIndex % 3) * 0.7,
