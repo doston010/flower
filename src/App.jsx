@@ -324,7 +324,7 @@ export default function App() {
 
           <div className="bottom-right">
             <span className="powered-by">
-              powered by <strong>Botirov D.</strong>
+              powered by <strong>Botirov D.</strong> to <strong>Ag</strong>
             </span>
             <span className="footer-sep">•</span>
             <span className="timer-readout">{formattedClock}</span>
