@@ -14,24 +14,42 @@ import {
   starFragmentShader,
 } from '../three/wordShaders';
 
-export const PHASE_CAMERAS = {
-  bud: {
-    pos: new THREE.Vector3(0.15, 2.85, 2.35),
-    target: new THREE.Vector3(0, 0.72, 0),
-  },
-  stem: {
-    pos: new THREE.Vector3(1.15, -1.25, 4.7),
-    target: new THREE.Vector3(0.05, -1.65, 0),
-  },
-  bloom: {
-    pos: new THREE.Vector3(0.12, 2.95, 4.35),
-    target: new THREE.Vector3(0, 0.85, 0),
-  },
-  quote: {
-    pos: new THREE.Vector3(0.0, 0.55, 9.6),
-    target: new THREE.Vector3(0, -1.15, 0),
-  },
-};
+const ELEVATION_30_RAD = Math.PI / 6;
+
+export function getPhaseCamera(phase, aspect = 1.6) {
+  const safeAspect = Math.max(0.42, aspect || 1.6);
+  const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(21)); // fov = 42deg -> half = 21deg
+
+  if (phase === 'bud') {
+    const scale = safeAspect < 0.95 ? Math.min(1.55, 0.98 / safeAspect) : 1.0;
+    const target = new THREE.Vector3(0, 0.72, 0);
+    const offset = new THREE.Vector3(0.15, 2.13, 2.35).multiplyScalar(scale);
+    return { pos: target.clone().add(offset), target };
+  }
+  if (phase === 'stem') {
+    const scale = safeAspect < 0.85 ? Math.min(1.45, 0.88 / safeAspect) : 1.0;
+    const target = new THREE.Vector3(0.05, -1.65, 0);
+    const offset = new THREE.Vector3(1.1, 0.4, 4.7).multiplyScalar(scale);
+    return { pos: target.clone().add(offset), target };
+  }
+  if (phase === 'bloom') {
+    const scale = safeAspect < 1.0 ? Math.min(1.65, 1.02 / safeAspect) : 1.0;
+    const target = new THREE.Vector3(0, 0.85, 0);
+    const offset = new THREE.Vector3(0.12, 2.10, 4.35).multiplyScalar(scale);
+    return { pos: target.clone().add(offset), target };
+  }
+
+  // Default / full overview ('quote' & initial entry): 30° downward look, responsive for mobile screens
+  const target = new THREE.Vector3(0, -1.05, 0);
+  const minHorizontalDist = 2.95 / (tanHalfFov * safeAspect);
+  const dist = THREE.MathUtils.clamp(Math.max(11.2, minHorizontalDist), 11.2, 18.8);
+  const pos = new THREE.Vector3(
+    0,
+    target.y + dist * Math.sin(ELEVATION_30_RAD),
+    target.z + dist * Math.cos(ELEVATION_30_RAD)
+  );
+  return { pos, target };
+}
 
 export default function FlowerCanvas({
   languages,
@@ -73,11 +91,11 @@ export default function FlowerCanvas({
   useEffect(() => {
     if (!focusTrigger || !cameraRef.current || !controlsRef.current) return;
 
-    if (focusTrigger.type === 'phase' && PHASE_CAMERAS[focusTrigger.phase]) {
+    if (focusTrigger.type === 'phase') {
       stateRef.current.focusedWordIndex = -1;
       if (wordMatRef.current) wordMatRef.current.uniforms.uFocusedWordIndex.value = -1;
 
-      const preset = PHASE_CAMERAS[focusTrigger.phase];
+      const preset = getPhaseCamera(focusTrigger.phase, cameraRef.current.aspect);
       cameraAnimRef.current = {
         startPos: cameraRef.current.position.clone(),
         endPos: preset.pos.clone(),
@@ -175,8 +193,9 @@ export default function FlowerCanvas({
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#030305');
 
+    const initialCam = getPhaseCamera('quote', width / height);
     const camera = new THREE.PerspectiveCamera(42, width / height, 0.02, 80);
-    camera.position.copy(PHASE_CAMERAS.quote.pos);
+    camera.position.copy(initialCam.pos);
     cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({
@@ -189,14 +208,14 @@ export default function FlowerCanvas({
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.copy(PHASE_CAMERAS.quote.target);
+    controls.target.copy(initialCam.target);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.rotateSpeed = 0.78;
     controls.zoomSpeed = 1.18;
     controls.panSpeed = 0.75;
     controls.minDistance = 0.18;
-    controls.maxDistance = 18.0;
+    controls.maxDistance = 26.0;
     controls.update();
     controlsRef.current = controls;
 

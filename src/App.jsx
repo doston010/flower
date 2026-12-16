@@ -11,10 +11,10 @@ const PHASE_LIST = [
 ];
 
 export default function App() {
-  // Start fully bloomed in the 'quote' view so the complete flower matches the screenshots immediately
-  const [timeline, setTimeline] = useState(1.0);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [activePhase, setActivePhase] = useState('quote');
+  // Start assembling from bud -> stem -> bloom -> quote automatically on entry
+  const [timeline, setTimeline] = useState(0.0);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [activePhase, setActivePhase] = useState('bud');
   const [autoRotate, setAutoRotate] = useState(true);
   const [hoveredWord, setHoveredWord] = useState(null);
   const [selectedLangId, setSelectedLangId] = useState(null);
@@ -92,7 +92,7 @@ export default function App() {
     setTimeline(0.0);
     setActivePhase('bud');
     setIsPlaying(true);
-    setFocusTrigger({ type: 'phase', phase: 'bloom', seq: Date.now() });
+    setFocusTrigger({ type: 'phase', phase: 'quote', seq: Date.now() });
   };
 
   const handlePickLanguage = (lang, wordIndex = -1) => {

@@ -32,6 +32,7 @@ body,
   flex-direction: column;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   background: var(--bg-void);
 }
 
@@ -504,5 +505,31 @@ body,
   }
   .top-title {
     font-size: 10px;
+  }
+}
+
+@media (max-width: 560px) {
+  .window-dots {
+    display: none;
+  }
+  .top-bar {
+    padding: 0 10px;
+  }
+  .hud-btn {
+    font-size: 9.5px;
+    padding: 3px 6px;
+  }
+  .bottom-content {
+    padding: 0 10px;
+  }
+  .phase-tabs {
+    gap: 10px;
+  }
+  .footer-sep,
+  .timer-readout {
+    display: none;
+  }
+  .powered-by {
+    font-size: 9.5px;
   }
 }
