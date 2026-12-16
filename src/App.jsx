@@ -141,9 +141,7 @@ export default function App() {
           <span className="mac-dot green" />
         </div>
 
-        <div className="top-title">
-          Language_of_Love <span className="muted-sep">—</span> React <span className="muted-sep">•</span> Three.js
-        </div>
+        <div className="top-title">Language_of_Love</div>
 
         <div className="top-actions">
           <button
@@ -170,7 +168,6 @@ export default function App() {
           >
             replay
           </button>
-          <span className="host-label">localhost:5173</span>
         </div>
       </header>
 
