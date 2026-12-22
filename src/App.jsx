@@ -320,9 +320,31 @@ export default function App() {
           </div>
 
           <div className="bottom-right">
-            <span className="powered-by">
-              powered by <strong>Botirov D.</strong> to <strong>Ag</strong>
-            </span>
+           <span className="powered-by">
+  powered by <strong>Botirov D.</strong> to{' '}
+  <strong
+    style={{
+      position: 'relative',
+      display: 'inline-block',
+    }}
+  >
+    <span
+      style={{
+        position: 'absolute',
+        top: '-0.65em',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        fontSize: '0.55em',
+        fontWeight: 'normal',
+        opacity: 0.75,
+        lineHeight: 1,
+      }}
+    >
+      47
+    </span>
+    Ag
+  </strong>
+</span>
             <span className="footer-sep">•</span>
             <span className="timer-readout">{formattedClock}</span>
           </div>
