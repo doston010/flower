@@ -331,7 +331,6 @@ export default function App() {
     <span
       style={{
         position: 'absolute',
-        left: '50%',
         transform: 'translateX(-50%)',
         fontSize: '0.55em',
         fontWeight: 'normal',
